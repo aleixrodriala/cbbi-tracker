@@ -1,0 +1,72 @@
+# CBBI Tracker Configuration Example
+# Copy this file to config.yaml and fill in your values
+
+# API Settings
+api:
+  url: "https://colintalkscrypto.com/cbbi/data/latest.json"
+  timeout: 30
+
+# Telegram Settings
+telegram:
+  bot_token: "YOUR_BOT_TOKEN_HERE"  # Get from @BotFather on Telegram
+  chat_id: "YOUR_CHAT_ID_HERE"      # Your Telegram user/group chat ID
+
+# Alert Thresholds for Metrics
+# Values are typically between 0 and 1 (0-100%) except for TopSignalIndex (0-100)
+thresholds:
+  # Custom Top Signal Index (0-100 scale)
+  # Composite index combining MVRV, Puell, RUPL, Reserve Risk, RHODL, Confidence
+  TopSignalIndex:
+    high: 75     # Alert when TSI > 75 (extreme caution zone)
+    low: 25      # Alert when TSI < 25 (accumulation zone)
+    enabled: true
+  
+  # Individual metrics (0-1 scale)
+  MVRV:
+    high: 0.8    # Alert when MVRV exceeds this (potential top)
+    low: 0.3     # Alert when MVRV falls below this (potential bottom)
+    enabled: false  # Disabled by default (use TopSignalIndex instead)
+  
+  Puell:
+    high: 0.8    # Alert when Puell exceeds this (potential top)
+    low: 0.4     # Alert when Puell falls below this (potential bottom)
+    enabled: false  # Disabled by default (use TopSignalIndex instead)
+  
+  RUPL:
+    high: 0.85   # Alert when RUPL exceeds this (potential top)
+    low: 0.5     # Alert when RUPL falls below this (potential bottom)
+    enabled: false  # Disabled by default (use TopSignalIndex instead)
+
+# Extreme Metric Alerts (Market Top Signals)
+# Only triggers when crossing threshold (smart alerting)
+extreme_alerts:
+  mvrv_extreme:
+    threshold: 0.90    # MVRV > 90% = Extreme overvaluation
+    enabled: true
+  
+  puell_extreme:
+    threshold: 0.95    # Puell > 95% = Extreme miner profitability
+    enabled: true
+  
+  rupl_extreme:
+    threshold: 0.90    # RUPL > 90% = Extreme unrealized profits (NUPL equivalent)
+    enabled: true
+
+# Price Alerts
+# Automatic alerts for ATH and significant price changes
+price_alerts:
+  ath_enabled: true              # Alert on new all-time highs
+  change_1h_threshold: 5         # Alert on 5% change in 1 hour
+  change_24h_threshold: 10       # Alert on 10% change in 24 hours
+  change_7d_threshold: 20        # Alert on 20% change in 7 days
+
+# Monitoring Settings
+monitoring:
+  check_interval: 3600  # Check every hour (in seconds)
+  cooldown_period: 7200 # Don't send duplicate alerts for 2 hours (in seconds)
+
+# Logging
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  file: "tracker.log"
+

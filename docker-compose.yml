@@ -1,0 +1,56 @@
+services:
+  btc-tracker:
+    build: .
+    container_name: btc-tracker
+    restart: unless-stopped
+    
+    # Environment variables (alternative to config file)
+    environment:
+      # Data directory for state and logs
+      - DATA_DIR=/app/data
+      
+      # Telegram Configuration (can override config.yaml)
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      
+      # Optional: Override check interval (default: 3600 seconds = 1 hour)
+      # - CHECK_INTERVAL=3600
+      
+      # Optional: Override cooldown period (default: 7200 seconds = 2 hours)
+      # - COOLDOWN_PERIOD=7200
+      
+      # Set timezone
+      - TZ=UTC
+    
+    volumes:
+      # Mount config file (recommended)
+      - ./config.yaml:/app/config.yaml:ro
+      
+      # Persistent data (state and logs)
+      - ./data:/app/data
+    
+    # Resource limits (optional)
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+    
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os; exit(0 if os.path.exists('/app/data/tracker_state.json') else 1)"]
+      interval: 5m
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
