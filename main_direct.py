@@ -30,32 +30,32 @@ if sys.platform == 'win32':
 class DirectCBBITracker:
     """Main tracker class using direct data scraping"""
     
-    # Raw value thresholds for alerts
+    # Thresholds for alerts (normalized 0-1 scale from CBBI API)
     RAW_THRESHOLDS = {
         'MVRV': {
-            'high': 3.5,      # Historical top zone
-            'low': 1.0,       # Historical bottom zone
-            'extreme_high': 4.5,
+            'high': 0.70,      # High zone
+            'low': 0.25,       # Low zone
+            'extreme_high': 0.90,
         },
         'Puell': {
-            'high': 2.5,      # High miner profitability
-            'low': 0.5,       # Miner capitulation
-            'extreme_high': 3.5,
+            'high': 0.70,      # High zone
+            'low': 0.25,       # Low zone
+            'extreme_high': 0.90,
         },
         'RUPL': {
-            'high': 0.75,     # High unrealized profit
-            'low': 0.30,      # High unrealized loss
+            'high': 0.70,      # High unrealized profit
+            'low': 0.25,       # Low zone
             'extreme_high': 0.85,
         },
         'RHODL': {
-            'high': 50000,    # Needs adjustment based on actual data
-            'low': 2000,
-            'extreme_high': 80000,
+            'high': 0.70,      # High zone
+            'low': 0.25,       # Low zone
+            'extreme_high': 0.90,
         },
         'ReserveRisk': {
-            'high': 0.02,     # High risk (selling)
-            'low': 0.002,     # Low risk (hodling)
-            'extreme_high': 0.03,
+            'high': 0.70,      # High risk
+            'low': 0.25,       # Low risk
+            'extreme_high': 0.90,
         },
     }
     
@@ -179,46 +179,22 @@ class DirectCBBITracker:
     
     def calculate_simple_index(self, metrics: Dict[str, float]) -> Optional[float]:
         """
-        Calculate a simple composite index (0-100) from raw metrics
-        Uses metric positions within their typical ranges
+        Calculate a simple composite index (0-100) from normalized metrics.
+        Metrics are already 0-1 from CBBI API, so just average and scale to 100.
         """
         try:
             scores = []
-            
-            # MVRV score (0-100)
-            if 'MVRV' in metrics:
-                mvrv = metrics['MVRV']
-                # Map 0.5->0, 2.0->50, 5.0->100
-                mvrv_score = ((mvrv - 0.5) / (5.0 - 0.5)) * 100
-                scores.append(max(0, min(100, mvrv_score)))
-            
-            # Puell score (0-100)
-            if 'Puell' in metrics:
-                puell = metrics['Puell']
-                # Map 0.3->0, 1.5->50, 4.0->100
-                puell_score = ((puell - 0.3) / (4.0 - 0.3)) * 100
-                scores.append(max(0, min(100, puell_score)))
-            
-            # RUPL score (0-100) - already in good range
-            if 'RUPL' in metrics:
-                rupl = metrics['RUPL']
-                rupl_score = rupl * 100
-                scores.append(max(0, min(100, rupl_score)))
-            
-            # Reserve Risk score (0-100)
-            if 'ReserveRisk' in metrics:
-                rr = metrics['ReserveRisk']
-                # Map 0.0001->0, 0.01->50, 0.04->100
-                rr_score = ((rr - 0.0001) / (0.04 - 0.0001)) * 100
-                scores.append(max(0, min(100, rr_score)))
-            
+
+            for metric in ['MVRV', 'Puell', 'RUPL', 'ReserveRisk']:
+                if metric in metrics:
+                    scores.append(max(0, min(100, metrics[metric] * 100)))
+
             if not scores:
                 return None
-            
-            # Average of all available scores
+
             index = sum(scores) / len(scores)
             return round(index, 2)
-            
+
         except Exception as e:
             self.logger.error(f"Error calculating index: {e}")
             return None
@@ -487,7 +463,7 @@ class DirectCBBITracker:
     
     def get_metrics_summary(self, metrics: Dict[str, float]) -> str:
         """Generate summary of current metrics"""
-        lines = ["📈 Current BTC Metrics (Raw Values):"]
+        lines = ["📈 Current BTC Metrics:"]
         
         # Index
         index = self.calculate_simple_index(metrics)
@@ -500,14 +476,11 @@ class DirectCBBITracker:
             lines.append("")
         
         # Individual metrics
-        lines.append("Individual Metrics (Raw Values):")
+        lines.append("Individual Metrics (normalized 0-1):")
         for metric in ['MVRV', 'Puell', 'RUPL', 'RHODL', 'ReserveRisk', 'TwoYearMA']:
             if metric in metrics:
                 value = metrics[metric]
-                if metric == 'TwoYearMA':
-                    lines.append(f"  {metric}: ${value:,.2f}")
-                else:
-                    lines.append(f"  {metric}: {value:.4f}")
+                lines.append(f"  {metric}: {value:.4f}")
         
         # Price
         if 'Price' in metrics:

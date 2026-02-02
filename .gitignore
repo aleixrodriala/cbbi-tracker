@@ -25,6 +25,7 @@ wheels/
 
 # Tracker specific
 tracker_state.json
+.metrics_cache.json
 tracker.log
 *.log
 data/

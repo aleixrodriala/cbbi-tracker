@@ -30,24 +30,24 @@ if sys.platform == 'win32':
 class SimpleMetricsTracker:
     """Simplified tracker for 4 key on-chain metrics"""
     
-    # Threshold ranges for alerts
+    # Threshold ranges for alerts (normalized 0-1 scale from CBBI API)
     # Alert when metric enters or exceeds these ranges
     THRESHOLDS = {
         'Puell': {
-            'warning': 1.8,    # Alert when >= 1.8
-            'extreme': 3.0,    # Alert when >= 3.0
+            'warning': 0.70,   # Alert when >= 0.70
+            'extreme': 0.90,   # Alert when >= 0.90
         },
         'MVRV': {
-            'warning': 2.8,    # Alert when >= 2.8
-            'extreme': 3.5,    # Alert when >= 3.5
+            'warning': 0.70,   # Alert when >= 0.70
+            'extreme': 0.90,   # Alert when >= 0.90
         },
         'RUPL': {
-            'warning': 0.6,    # Alert when >= 0.6
-            'extreme': 0.7,    # Alert when >= 0.7
+            'warning': 0.70,   # Alert when >= 0.70
+            'extreme': 0.85,   # Alert when >= 0.85
         },
         'RHODL': {
-            'warning': 10000,  # Alert when >= 10,000
-            'extreme': 15000,  # Alert when >= 15,000
+            'warning': 0.70,   # Alert when >= 0.70
+            'extreme': 0.90,   # Alert when >= 0.90
         },
     }
     
@@ -306,13 +306,9 @@ class SimpleMetricsTracker:
                 level_text = "WARNING LEVEL"
                 description = f"has entered warning zone (≥{threshold})"
             
-            # Format value based on metric type
-            if metric_name == 'RHODL':
-                value_str = f"{value:,.0f}"
-                threshold_str = f"{threshold:,.0f}"
-            else:
-                value_str = f"{value:.4f}"
-                threshold_str = f"{threshold:.4f}"
+            # Format value (all metrics are 0-1 normalized)
+            value_str = f"{value:.4f}"
+            threshold_str = f"{threshold:.4f}"
             
             message = (
                 f"{emoji} <b>{metric_name} {level_text}</b> {emoji}\n\n"
@@ -356,11 +352,8 @@ class SimpleMetricsTracker:
             value = metrics[metric_name]
             thresholds = self.THRESHOLDS[metric_name]
             
-            # Format value
-            if metric_name == 'RHODL':
-                value_str = f"{value:,.0f}"
-            else:
-                value_str = f"{value:.4f}"
+            # Format value (all metrics are 0-1 normalized)
+            value_str = f"{value:.4f}"
             
             # Determine status
             if value >= thresholds.get('extreme', float('inf')):
